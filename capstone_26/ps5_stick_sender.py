@@ -19,22 +19,23 @@ then in another:
 and on the comma: steer_joystick.py --tcp-port 5006
 """
 
-import argparse
+import argparse #reads --to 192.168.1.91
 import os
-import socket
+import socket #sends messages over Wi-Fi
 import time
 
-DEFAULT_PORT = 5005
+DEFAULT_PORT = 5005 #Channel to send messages
 HZ = 60
 STOP_BUTTONS = (0, 1, 2)          # Cross / Circle / Square on Windows SDL
 STOP_REPEATS = 10
 
-
+#Function to actually write the message
 def packet(seq, stick, stop):
-    return f"PS5;{seq};{stick:.4f};{1 if stop else 0}".encode()
+    return f"PS5;{seq};{stick:.4f};{1 if stop else 0}".encode()  #encode to computer langurage for Wi-Fi
 
 
 def main():
+    #Reads the instructions
     p = argparse.ArgumentParser(description="send PS5 left stick to the comma")
     p.add_argument("--to", help="comma device IP (plain UDP mode)")
     p.add_argument("--ssh-tunnel", action="store_true",
@@ -49,6 +50,8 @@ def main():
 
     os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
     os.environ.setdefault("SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS", "1")
+
+    #Used to find the controller
     import pygame
     pygame.init()
     pygame.joystick.init()
@@ -74,6 +77,8 @@ def main():
 
         def tx(data):
             sock.sendall(data + b"\n")
+
+    #We will use this way as the means of communicating over wifi
     else:
         target = (args.to, args.port)
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -82,6 +87,7 @@ def main():
             sock.sendto(data, target)
     seq = 0
 
+    #Safety stop command
     def send_stop(reason):
         nonlocal seq
         print(f"\nSTOP ({reason}) - telling the comma to let go")
@@ -93,11 +99,13 @@ def main():
             seq += 1
             time.sleep(0.01)
 
+    #Shows up in terminal for user to see
     where = (f"SSH tunnel 127.0.0.1:{args.tcp_port}" if args.ssh_tunnel
              else f"{args.to}:{args.port} (UDP)")
     print(f"{js.get_name()} -> {where} at {HZ} Hz")
     print("Square/Circle/Cross or Ctrl+C = stop. Unplugging the controller "
           "also stops.\n")
+
 
     last_print = 0.0
     try:
